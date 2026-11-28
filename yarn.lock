@@ -12372,6 +12372,28 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@terasky/backstage-plugin-entity-scaffolder-content@npm:^1.15.0":
+  version: 1.15.0
+  resolution: "@terasky/backstage-plugin-entity-scaffolder-content@npm:1.15.0"
+  dependencies:
+    "@backstage/catalog-model": "npm:^1.10.2"
+    "@backstage/core-components": "npm:^0.18.15"
+    "@backstage/core-plugin-api": "npm:^1.12.11"
+    "@backstage/frontend-plugin-api": "npm:^0.18.2"
+    "@backstage/plugin-catalog-react": "npm:^3.3.0"
+    "@backstage/plugin-scaffolder": "npm:^1.40.0"
+    "@backstage/plugin-scaffolder-common": "npm:^2.3.1"
+    "@backstage/plugin-scaffolder-react": "npm:^2.1.1"
+    "@backstage/theme": "npm:^0.7.3"
+    "@backstage/ui": "npm:^0.19.0"
+    "@terasky/backstage-plugin-gitops-manifest-updater": "npm:^2.13.0"
+    react-use: "npm:^17.6.0"
+  peerDependencies:
+    react: ^18.2.0
+  checksum: 10c0/38f0b99485f360f215c54874c88ae4098235eb8371634edf866b73fd134b759044a1e5bcdbff68f4ff0a1200458f354f2e42be2321b7922dd996bb22399a9f71
+  languageName: node
+  linkType: hard
+
 "@terasky/backstage-plugin-gitops-manifest-updater@npm:^2.13.0":
   version: 2.13.0
   resolution: "@terasky/backstage-plugin-gitops-manifest-updater@npm:2.13.0"
@@ -14719,6 +14741,7 @@ __metadata:
   dependencies:
     "@backstage-community/plugin-redhat-argocd": "npm:^2.3.0"
     "@backstage/cli": "npm:^0.36.8"
+    "@backstage/core-compat-api": "npm:^0.6.0"
     "@backstage/core-components": "npm:^0.18.16"
     "@backstage/core-plugin-api": "npm:^1.13.0"
     "@backstage/frontend-defaults": "npm:^0.5.8"
@@ -14733,6 +14756,7 @@ __metadata:
     "@backstage/plugin-catalog": "npm:^2.1.0"
     "@backstage/plugin-catalog-graph": "npm:^0.6.10"
     "@backstage/plugin-catalog-import": "npm:^0.13.20"
+    "@backstage/plugin-catalog-react": "npm:^4.0.0"
     "@backstage/plugin-home": "npm:^0.9.12"
     "@backstage/plugin-home-react": "npm:^0.1.44"
     "@backstage/plugin-kubernetes": "npm:^0.12.25"
@@ -14749,6 +14773,7 @@ __metadata:
     "@material-ui/icons": "npm:^4.9.1"
     "@playwright/test": "npm:^1.32.3"
     "@terasky/backstage-plugin-crossplane-resources-frontend": "npm:^2.22.0"
+    "@terasky/backstage-plugin-entity-scaffolder-content": "npm:^1.15.0"
     "@terasky/backstage-plugin-gitops-manifest-updater": "npm:^2.13.0"
     "@terasky/backstage-plugin-kyverno-policy-reports": "npm:^1.21.0"
     "@testing-library/dom": "npm:^9.0.0"
