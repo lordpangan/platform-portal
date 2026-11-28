@@ -1,10 +1,10 @@
 name: ci
 
+# PRs build and test. Every push to main (a merged PR) makes a release.
 on:
   pull_request:
   push:
     branches: [main]
-    tags: ['v*.*.*']
 
 permissions:
   contents: read
@@ -13,11 +13,10 @@ env:
   IMAGE: ghcr.io/lordpangan/platform-portal
 
 jobs:
+  # The required status check. Keep the name `build`.
   build:
+    if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
     steps:
       - uses: actions/checkout@v4
 
@@ -31,11 +30,10 @@ jobs:
       - run: yarn lint:all
       - run: yarn build:backend
 
-      # Native build on the runner (linux/amd64). Never pushes on PRs or main.
+      # Native build on the runner (linux/amd64). Never pushes on PRs.
       - uses: docker/setup-buildx-action@v3
 
       - name: Build image (no push)
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -43,25 +41,93 @@ jobs:
           platforms: linux/amd64
           push: false
 
-      # Only a tag vX.Y.Z pushes, and only as X.Y.Z (no latest, no sha tag).
-      - name: Get version from tag
-        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
-        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+  release:
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    # One release at a time, so two merges cannot pick the same version.
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      packages: write
+      pull-requests: read
+    steps:
+      # Full history and tags, to find the last release and the changed files.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Decide the version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          script=.github/scripts/next-version.sh
+          last_tag="$(git tag --list 'v*.*.*' | bash "$script" last-tag)"
+          echo "Last release tag: ${last_tag:-none}"
+
+          # The labels of the PR that made this commit. No PR means no labels.
+          labels="$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/pulls" --jq '.[0].labels[].name' || true)"
+          echo "PR labels: ${labels:-none}"
+
+          # With no tag the script does not need the file list.
+          if [ -n "$last_tag" ]; then
+            files="$(git diff --name-only "$last_tag" HEAD)"
+          else
+            files=""
+          fi
+
+          version="$(printf '%s\n' "$files" | bash "$script" next "$last_tag" "$labels")"
+          if [ -z "$version" ]; then
+            echo "Only files that cannot change the image changed since ${last_tag}. No release."
+            echo "They ship with the next release."
+            exit 0
+          fi
+          echo "Next version: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        if: ${{ steps.version.outputs.version != '' }}
+        with:
+          node-version: 24
+
+      - run: corepack enable
+        if: ${{ steps.version.outputs.version != '' }}
+      - run: yarn install --immutable
+        if: ${{ steps.version.outputs.version != '' }}
+      - run: yarn tsc
+        if: ${{ steps.version.outputs.version != '' }}
+      - run: yarn lint:all
+        if: ${{ steps.version.outputs.version != '' }}
+      - run: yarn build:backend
+        if: ${{ steps.version.outputs.version != '' }}
+
+      - uses: docker/setup-buildx-action@v3
+        if: ${{ steps.version.outputs.version != '' }}
 
       - name: Log in to ghcr.io
-        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        if: ${{ steps.version.outputs.version != '' }}
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Only X.Y.Z (no latest, no sha tag).
       - name: Build and push image
-        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        if: ${{ steps.version.outputs.version != '' }}
         uses: docker/build-push-action@v6
         with:
           context: .
           file: packages/backend/Dockerfile
           platforms: linux/amd64
           push: true
-          tags: ${{ env.IMAGE }}:${{ env.VERSION }}
+          tags: ${{ env.IMAGE }}:${{ steps.version.outputs.version }}
+
+      # The tag comes last. A failed push leaves no tag, so the version is not used up.
+      - name: Create release and tag
+        if: ${{ steps.version.outputs.version != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ steps.version.outputs.version }}" --target "${{ github.sha }}" --generate-notes

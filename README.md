@@ -95,30 +95,47 @@ relies on both. The chart adds its own `--config` argument.
 
 ## How a release works
 
-A release is a git tag.
+Every merge to `main` can make a release by itself. No one tags by hand.
 
-Example: you tag `v0.1.1`. CI builds the image for `linux/amd64`. CI pushes it
-as `ghcr.io/lordpangan/platform-portal:0.1.1`. The `v` is removed from the tag.
-
-```sh
-git tag v0.1.1
-git push origin v0.1.1
-```
+Example: you merge a PR that fixes a bug. The last tag is `v0.1.0`. CI picks
+`0.1.1`, builds the image for `linux/amd64`, and pushes it as
+`ghcr.io/lordpangan/platform-portal:0.1.1`. Then CI creates the tag `v0.1.1`
+and a GitHub release with generated notes.
 
 Rules:
 
-- Only a tag `vX.Y.Z` pushes an image. Pushes to `main` and pull requests build
-  and test only.
+- Change `main` through a PR only. A direct push to `main` is not allowed.
+- Pull requests build and test only. They push no image.
+- The first merge makes `0.1.0`, whatever the labels are.
+- The default bump is patch (`0.1.1`).
+- Add the PR label `minor` for a minor bump (`0.2.0`).
+- Add the PR label `major` for a major bump (`1.0.0`). If a PR has both, `major` wins.
+- The labels `major` and `minor` must exist in the repo. Create them once.
+- Applying the right label is the author's job. CI trusts the label. It does
+  not check it.
+- Some files cannot change the image: any `*.md` file, `docs/**`, `.github/**`,
+  `devbox.json` and `devbox.lock`. If a merge changes only these, CI makes no
+  release. Those changes ship with the next release.
+- CI makes one release at a time.
+- CI creates the tag only after the image push works. If the push fails, there
+  is no tag, and a re-run can use the same version.
+- A version is never reused. A tag and its image are immutable.
 - There is no `latest` tag and no sha tag.
 - The image is public. It holds no secret.
-- Minor (`0.2.0`): a Backstage upgrade, or a plugin added or removed.
+
+What the numbers mean:
+
+- Minor (`0.2.0`, below 1.0): a Backstage upgrade, or a plugin added or removed.
 - Patch (`0.1.1`): a fix.
 - `1.0.0`: when sign-in and permissions land.
 
-The job in `.github/workflows/ci.yml` is named `build`. Use that name as the
-required check.
+The decision logic is in `.github/scripts/next-version.sh`. Test it with
+`bash .github/scripts/test-next-version.sh`.
 
-After the tag, set `backstage_image_tag` in `platform-control-plane`
+The release job in `.github/workflows/ci.yml` runs on a push to `main`. The PR
+job is named `build`. Use that name as the required check.
+
+After the release, set `backstage_image_tag` in `platform-control-plane`
 (`ansible/group_vars/all/main.yml`), and set `backstage_image_repository` to
 `lordpangan/platform-portal`. Then apply, as usual.
 
@@ -134,4 +151,4 @@ change in `platform-control-plane`.
 2. Run the checks above.
 3. Read the release notes for changed config keys. Update the Helm values in
    `platform-control-plane` in the same change.
-4. Tag a new minor version.
+4. Merge the PR with the `minor` label.
