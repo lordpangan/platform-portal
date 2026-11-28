@@ -1,0 +1,11 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/0.13.7/.schema/devbox.schema.json",
+  "packages": ["github:NixOS/nixpkgs/nixpkgs-unstable#nodejs_24"],
+  "shell": {
+    "init_hook": [
+      "mkdir -p .devbox/corepack-bin",
+      "corepack enable --install-directory .devbox/corepack-bin",
+      "export PATH=\"$PWD/.devbox/corepack-bin:$PATH\""
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+# Used inside the image, after app-config.yaml. Keep it minimal.
+# The Helm chart's appConfig (platform-control-plane, backstage role) overrides
+# it at runtime, so the real settings are not here.
+
+app:
+  baseUrl: http://localhost:7007
+
+backend:
+  baseUrl: http://localhost:7007
+  listen: ':7007'
+  database:
+    client: better-sqlite3
+    connection: ':memory:'
+
+# Replace the local example catalog. The chart sets the real locations.
+catalog:
+  locations: []

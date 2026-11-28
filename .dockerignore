@@ -1,0 +1,9 @@
+.git
+.yarn/cache
+.yarn/install-state.gz
+.devbox
+node_modules
+packages/*/node_modules
+packages/*/dist
+dist-types
+*.local.yaml
