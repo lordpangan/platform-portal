@@ -28,6 +28,7 @@ jobs:
       - run: yarn install --immutable
       - run: yarn tsc
       - run: yarn lint:all
+      - run: CI=true yarn test
       - run: yarn build:backend
 
       # Native build on the runner (linux/amd64). Never pushes on PRs.
@@ -103,6 +104,8 @@ jobs:
       - run: yarn tsc
         if: ${{ steps.version.outputs.version != '' }}
       - run: yarn lint:all
+        if: ${{ steps.version.outputs.version != '' }}
+      - run: CI=true yarn test
         if: ${{ steps.version.outputs.version != '' }}
       - run: yarn build:backend
         if: ${{ steps.version.outputs.version != '' }}

@@ -45,9 +45,18 @@ techdocs:
   publisher:
     type: local
 
+# GitHub sign-in, as in the cluster. Export AUTH_GITHUB_CLIENT_ID and
+# AUTH_GITHUB_CLIENT_SECRET (the login GitHub App, not backstack) before `yarn start`.
+# Your GitHub username must be a User in examples/org.yaml.
 auth:
   providers:
-    guest: {}
+    github:
+      development:
+        clientId: ${AUTH_GITHUB_CLIENT_ID}
+        clientSecret: ${AUTH_GITHUB_CLIENT_SECRET}
+        signIn:
+          resolvers:
+            - resolver: usernameMatchingUserEntityName
 
 catalog:
   rules:

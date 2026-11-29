@@ -19,7 +19,7 @@ The reasons are in `platform-control-plane`, `docs/adr/0012-own-backstage-image.
 | The real config (`appConfig`), secrets, Helm release | `platform-control-plane` (`ansible/roles/backstage/templates/backstage-values.yaml.j2`) |
 | Our templates | `platform-gitops` (`definitions/*/backstage-template.yaml`) |
 
-The `app-config.yaml` in this repo is for local `yarn start` only. It uses guest
+The `app-config.yaml` in this repo is for local `yarn start` only. It uses GitHub
 sign-in and an in-memory database. It holds no real secret. In the cluster, the
 Helm chart passes its own config file, and that file wins. When a plugin
 changes a config key, change it in `platform-control-plane`, not here.
@@ -48,7 +48,7 @@ permission framework stays as `create-app` ships it (allow all, and
 | Search (catalog and TechDocs collators) | Search. The engine is in memory, no Postgres. |
 | TechDocs | Docs from Markdown. The image holds `mkdocs-techdocs-core`, so `runIn: local` works. |
 | Kubernetes (frontend and backend) | Shows cluster objects on a catalog page. |
-| Auth: guest and GitHub providers | Guest sign-in. The GitHub provider lets the edit flow read claim files as the user. |
+| Auth: GitHub provider | GitHub sign-in only. The username must match a catalog `User`, or sign-in is refused. The edit flow also uses it to read claim files as the user. |
 | TeraSky Kubernetes ingestor | Reads the cluster and fills the catalog with Crossplane XRs. |
 | TeraSky Crossplane resources (frontend and backend) | Shows the Crossplane resource tree for an XR. |
 | TeraSky Kyverno policy reports (frontend and backend) | Shows Kyverno policy results for an entity. |
@@ -70,16 +70,25 @@ Use devbox. It gives you Node 24 and Yarn. Do not use a host Node.
 
 ```sh
 devbox run -- yarn install
+export AUTH_GITHUB_CLIENT_ID=...       # the login GitHub App; never commit these
+export AUTH_GITHUB_CLIENT_SECRET=...
 devbox run -- yarn start
 ```
 
 Open http://localhost:3000. The backend listens on 7007.
+
+Sign in with GitHub. Use the login app (`vault_github_oauth_client_*` in the
+control-plane vault), not `backstack`, which opens PRs. Its callback is
+`http://localhost:7007/api/auth/github/handler/frame`, so it works locally too.
+Your GitHub username must be a `User` in `examples/org.yaml`; `memberOf` sets
+your team. Any other name is refused.
 
 Checks, as CI runs them:
 
 ```sh
 devbox run -- yarn tsc
 devbox run -- yarn lint:all
+CI=true devbox run -- yarn test
 devbox run -- yarn build:backend
 ```
 
