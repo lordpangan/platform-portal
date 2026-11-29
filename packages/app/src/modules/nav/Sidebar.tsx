@@ -24,6 +24,7 @@ export const SidebarContent = NavContentBlueprint.make({
       nav.take('page:search'); // Using search modal instead
       nav.take('page:notifications'); // Hidden: nothing sends notifications yet
       nav.take('page:app-visualizer'); // Hidden: a developer tool, not for portal users
+      nav.take('page:home'); // Hidden: only a getting-started widget; the logo still opens it
 
       return (
         <Sidebar>
@@ -33,7 +34,6 @@ export const SidebarContent = NavContentBlueprint.make({
           </SidebarGroup>
           <SidebarDivider />
           <SidebarGroup label="Menu" icon={<MenuIcon />}>
-            {nav.take('page:home')}
             {nav.take('page:catalog')}
             {nav.take('page:scaffolder')}
             <SidebarDivider />
