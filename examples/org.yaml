@@ -33,12 +33,3 @@ metadata:
 spec:
   type: team
   children: []
----
-# Kept until phase 2: templates in platform-gitops still name it as owner.
-apiVersion: backstage.io/v1alpha1
-kind: Group
-metadata:
-  name: guests
-spec:
-  type: team
-  children: []
