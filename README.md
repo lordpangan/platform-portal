@@ -68,8 +68,7 @@ a backend plugin also needs one `backend.add(...)` line in
 ## Permissions (designed, off)
 
 Nothing in this section is built into the image yet. `permission.enabled` stays
-`false`, and the allow-all policy stays loaded. The design was type-checked and
-unit-tested against this repo on 2026-12-05 (16 cases). It has never run in the
+`false`, and the allow-all policy stays loaded. It has never run in the
 cluster. The decision and the reasons are in
 [platform-control-plane ADR 0015](https://github.com/lordpangan/platform-control-plane/blob/main/docs/adr/0015-access-and-approval-framework.md).
 
@@ -91,11 +90,11 @@ at the first step.
 | Run a create template | any project (`atlas/prd` too) | its own project only |
 | Run the edit template | any claim | claims in its own project only |
 | Read its own scaffolder runs | all | its own runs |
-| Crossplane and Kyverno views | all | for entities it can see |
+| Crossplane and Kyverno views | all | allowed, no owner check (see the gap below) |
 | Catalog locations, template management | all | refused |
 | Anything not listed | all | refused |
 
-**Shared kinds:** `Template`, `API`, `Group`, `User`, `System`, `Domain`,
+**Shared kinds:** `Template`, `API`, `Group`, `User`, `System` and
 `Location`. Why each one is shared:
 
 | Kind | Why every user can read it |
@@ -104,7 +103,6 @@ at the first step.
 | `API` | The edit form reads its fields from an `API` entity. |
 | `Group`, `User` | Owner links need them. Sign-in needs the `User`. |
 | `System` | The ingestor puts every claim in a `System` named after its cluster. It holds no claim data. |
-| `Domain` | Structure only. |
 | `Location` | Says where catalog files come from. |
 
 `Component` and `Resource` are not shared. Claims and their composed objects
@@ -220,13 +218,16 @@ list, and the action inside a real template. Check those live.
 1. Merge the code with the `minor` label. `permission.enabled` is still
    `false`, so nothing changes. Wait for the release.
 2. In platform-control-plane, set `backstage_image_tag` to the new version.
+   Run the backstage role (you run it, not Claude). The action is now live.
 3. Merge the template changes in platform-gitops. The action now guards every
    run, even with permissions off.
-4. Set the three flags to `true` in `backstage-values.yaml.j2`.
-5. Run the backstage role (you run it, not Claude).
-6. Check it live (below).
+4. Set the three flags to `true` in `backstage-values.yaml.j2`. Run the role
+   again.
+5. Check it live (below).
 
-Roll back: set the three flags to `false` and run the role again.
+Roll back: set the three flags to `false` and run the role again. If the
+action blocks runs (for example, a namespace has no owner), also revert the
+template changes in platform-gitops.
 
 ### Check it live
 
@@ -239,7 +240,7 @@ With one GitHub account, act as each team in turn.
    Search does not find it. Its URL shows "not found".
 4. "Create a Network" into `team-a/dev` runs. Into `team-b/dev` it fails at
    "Check the project".
-5. Set `memberOf` to `[platform]`, restart, sign in again. You see all, and
+5. Set `memberOf` to `[platform]`, run the role, restart, sign in again. You see all, and
    `atlas/prd` works.
 6. Watch `kubectl -n backstage logs deploy/backstage`. A page that stops
    working is a refused permission: add a rule for it (default is DENY).
