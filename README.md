@@ -90,7 +90,7 @@ at the first step.
 | Run a create template | any project (`atlas/prd` too) | its own project only |
 | Run the edit template | any claim | claims in its own project only |
 | Read its own scaffolder runs | all | its own runs |
-| Crossplane and Kyverno views | all | allowed, no owner check (see the gap below) |
+| Crossplane and Kyverno views | all | allowed, no owner check (accepted gap, see below) |
 | Catalog locations, template management | all | refused |
 | Anything not listed | all | refused |
 
@@ -117,8 +117,10 @@ The Crossplane and Kyverno plugins use plain permissions
 (`crossplane.*`, `kyverno.*`). They carry no entity, so the policy cannot check
 an owner. The plugin pages sit on an entity page, and the catalog already hides
 that page. But a direct call to the plugin's backend API is not checked by
-owner. Read this as a known gap. The policy refuses the cluster-wide lists
-(`crossplane.managed-resource-definitions.*`).
+owner. So a team can read another team's status (resource tree, Ready, policy
+results). This is an accepted gap (ADR 0015): read-only, no secrets, and teams
+need these views for their own claims. The policy refuses the cluster-wide
+lists (`crossplane.managed-resource-definitions.*`).
 
 Both plugins read a frontend flag. In the Helm values the keys are
 `crossplane.enablePermissions` and `kyverno.enablePermissions`. They are
